@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Laboratório O Pequeno Inventor</title>
+  <script src="https://unpkg.com/blockly@10.4.3/blockly_compressed.js"></script>
+  <script src="https://unpkg.com/blockly@10.4.3/blocks_compressed.js"></script>
+  <script src="https://unpkg.com/blockly@10.4.3/javascript_compressed.js"></script>
+  <script src="https://unpkg.com/blockly@10.4.3/msg/pt-br.js"></script>
+  <style>
+    :root {
+      --primary: #0284c7;
+      --primary-dark: #0369a1;
+      --accent: #f97316;
+      --accent-dark: #ea580c;
+      --bg: #f0f9ff;
+      --card: #ffffff;
+      --text: #0f172a;
+      --green: #16a34a;
+      --red: #dc2626;
+    }
+    * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+    body {
+      margin: 0; padding: 0; background: var(--bg); color: var(--text);
+      display: flex; flex-direction: column; height: 100vh; overflow: hidden;
+    }
+    header {
+      background: linear-gradient(135deg, var(--primary-dark), var(--primary));
+      color: white; padding: 10px 14px;
+      display: flex; align-items: center; justify-content: space-between;
+      border-bottom: 4px solid var(--accent);
+      box-shadow: 0 2px 8px rgba(0,0,0,0.12);
+      flex-shrink: 0;
+    }
+    .brand { display: flex; align-items: center; gap: 8px; }
+    .brand-badge {
+      background: var(--accent); color: white; font-weight: 800;
+      padding: 4px 8px; border-radius: 8px; font-size: 13px;
+    }
+    .brand-title { font-size: 16px; font-weight: 800; letter-spacing: 0.3px; }
+    .status-pill {
+      font-size: 12px; font-weight: 700; padding: 5px 10px;
+      border-radius: 999px; background: rgba(255,255,255,0.2);
+      display: flex; align-items: center; gap: 6px; cursor: pointer;
+    }
+    .dot { width: 9px; height: 9px; border-radius: 50%; background: #fde047; }
+    .dot.ok { background: #4ade80; box-shadow: 0 0 6px #4ade80; }
+    .dot.err { background: #f87171; }
+
+    /* Tabs */
+    .tabs {
+      display: flex; background: white; border-bottom: 1px solid #cbd5e1;
+      flex-shrink: 0;
+    }
+    .tab-btn {
+      flex: 1; padding: 11px 6px; border: none; background: none;
+      font-size: 13.5px; font-weight: 700; color: #64748b;
+      cursor: pointer; border-bottom: 3px solid transparent;
+      transition: all 0.2s;
+    }
+    .tab-btn.active {
+      color: var(--primary-dark); border-bottom-color: var(--accent);
+      background: #f8fafc;
+    }
+
+    /* Views */
+    .view { display: none; flex: 1; overflow-y: auto; position: relative; }
+    .view.active { display: flex; flex-direction: column; }
+
+    /* Blockly View */
+    .toolbar {
+      display: flex; gap: 6px; padding: 8px 10px; background: #e0f2fe;
+      align-items: center; flex-wrap: wrap; flex-shrink: 0;
+    }
+    .btn {
+      border: none; border-radius: 8px; padding: 8px 12px;
+      font-weight: 800; font-size: 13px; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 5px;
+      transition: transform 0.1s;
+    }
+    .btn:active { transform: scale(0.96); }
+    .btn-run { background: var(--green); color: white; }
+    .btn-stop { background: var(--red); color: white; }
+    .btn-preset { background: white; color: var(--primary-dark); border: 1px solid #bae6fd; font-size: 12px; padding: 6px 10px; }
+    #blocklyDiv { flex: 1; width: 100%; min-height: 300px; }
+
+    /* Code Lab View */
+    .code-container {
+      padding: 14px; display: flex; flex-direction: column; gap: 14px;
+      max-width: 800px; margin: 0 auto; width: 100%;
+    }
+    .card {
+      background: var(--card); border-radius: 14px; padding: 14px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.06); border: 1px solid #e2e8f0;
+    }
+    .card h3 { margin: 0 0 8px 0; font-size: 15px; color: var(--primary-dark); display: flex; align-items: center; gap: 6px; }
+    .card p { margin: 0 0 10px 0; font-size: 13px; color: #475569; line-height: 1.45; }
+    .mission-chips { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+    .chip {
+      background: #fff7ed; color: var(--accent-dark); border: 1px solid #fed7aa;
+      border-radius: 8px; padding: 6px 10px; font-size: 12px; font-weight: 700;
+      cursor: pointer;
+    }
+    .chip:active { background: #ffedd5; }
+    .editor-box {
+      background: #0f172a; color: #38bdf8; border-radius: 10px; padding: 12px;
+      font-family: 'Consolas', 'Courier New', monospace; font-size: 14px;
+      width: 100%; min-height: 115px; border: 2px solid #334155;
+      resize: vertical; outline: none; line-height: 1.5;
+    }
+    .editor-box:focus { border-color: var(--accent); }
+    .explain-box {
+      background: #f0fdf4; border-left: 4px solid var(--green);
+      padding: 10px 12px; border-radius: 8px; font-size: 13px; color: #166534;
+      line-height: 1.45; margin-top: 10px;
+    }
+    .generated-preview {
+      background: #1e293b; color: #e2e8f0; padding: 10px 12px;
+      border-radius: 8px; font-family: monospace; font-size: 12.5px;
+      white-space: pre-wrap; margin: 0; max-height: 140px; overflow-y: auto;
+    }
+
+    /* Remote View */
+    .remote-container {
+      padding: 16px; display: flex; flex-direction: column; gap: 16px;
+      align-items: center; max-width: 500px; margin: 0 auto; width: 100%;
+    }
+    .dpad {
+      display: grid; grid-template-columns: repeat(3, 76px);
+      grid-template-rows: repeat(3, 68px); gap: 8px; justify-content: center;
+    }
+    .dpad-btn {
+      border: none; border-radius: 14px; background: var(--primary);
+      color: white; font-size: 24px; font-weight: bold; cursor: pointer;
+      box-shadow: 0 4px 0 var(--primary-dark); user-select: none;
+      -webkit-user-select: none; touch-action: manipulation;
+    }
+    .dpad-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--primary-dark); background: var(--accent); }
+    .dpad-stop { background: var(--red); box-shadow: 0 4px 0 #991b1b; font-size: 15px; }
+    .faces-grid {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; width: 100%;
+    }
+    .face-btn {
+      padding: 10px 8px; border-radius: 12px; border: 2px solid #bae6fd;
+      background: white; font-weight: 700; font-size: 13px; cursor: pointer;
+      text-align: center;
+    }
+    .face-btn:active { background: #e0f2fe; border-color: var(--primary); }
+    .speed-card { width: 100%; text-align: center; }
+    .speed-slider { width: 100%; accent-color: var(--accent); height: 28px; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="brand">
+      <span class="brand-badge">LAB</span>
+      <span class="brand-title">O Pequeno Inventor</span>
+    </div>
+    <div class="status-pill" onclick="testarConexao()" title="Toque para testar conexão Wi-Fi com o robô">
+      <span class="dot" id="statusDot"></span>
+      <span id="statusText">Wi-Fi Robô</span>
+    </div>
+  </header>
+
+  <div class="tabs">
+    <button class="tab-btn active" onclick="abrirAba('blocos', this)">🧩 Blocos</button>
+    <button class="tab-btn" onclick="abrirAba('codigo', this)">💻 Código Real</button>
+    <button class="tab-btn" onclick="abrirAba('controle', this)">🎮 Controle</button>
+  </div>
+
+  <!-- ABA 1: GOOGLE BLOCKLY -->
+  <div id="view-blocos" class="view active">
+    <div class="toolbar">
+      <button class="btn btn-run" onclick="executarBlocos()">▶ EXECUTAR</button>
+      <button class="btn btn-stop" onclick="pararTudo()">⏹ PARAR</button>
+      <button class="btn btn-preset" onclick="carregarExemplo('danca')">🎉 Dancinha</button>
+      <button class="btn btn-preset" onclick="carregarExemplo('patrulha')">🚀 Patrulha Turbo</button>
+    </div>
+    <div id="blocklyDiv"></div>
+  </div>
+
+  <!-- ABA 2: CÓDIGO REAL (IDE AMIGÁVEL) -->
+  <div id="view-codigo" class="view">
+    <div class="code-container">
+      <div class="card">
+        <h3>⌨️ Digite seu Código Real (Como um Engenheiro!)</h3>
+        <p>Toque em uma missão rápida abaixo ou digite os comandos linha por linha e aperte <b>Rodar Meu Código</b>:</p>
+        <div class="mission-chips">
+          <button class="chip" onclick="inserirMissao(1)">Missão 1: Olhar Surpreso</button>
+          <button class="chip" onclick="inserirMissao(2)">Missão 2: Arrancada Turbo</button>
+          <button class="chip" onclick="inserirMissao(3)">Missão 3: Robô Carinhoso</button>
+        </div>
+        <textarea id="codeInput" class="editor-box" spellcheck="false">rosto("SURPRESO");
+velocidade(90);
+mover("FRENTE", 1000);
+rosto("FELIZ");</textarea>
+        <div style="display:flex; gap:8px; margin-top:10px;">
+          <button class="btn btn-run" style="flex:1; justify-content:center; padding:11px;" onclick="executarCodigoDigitado()">▶ RODAR MEU CÓDIGO</button>
+          <button class="btn btn-stop" onclick="pararTudo()">⏹ PARAR</button>
+        </div>
+        <div id="explainBox" class="explain-box">
+          💡 <b>Como funciona:</b> Cada linha é uma ordem direta para o chip ESP32! O número dentro de <code>mover("FRENTE", 1000)</code> é o tempo em milissegundos (1000 ms = 1 segundo).
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>🔍 Tradutor Ao Vivo dos seus Blocos (C++ / Arduino)</h3>
+        <p>Veja abaixo como os blocos que você montou na primeira aba ficam escritos na linguagem real do Arduino:</p>
+        <pre id="arduinoPreview" class="generated-preview">// Monte blocos na aba "Blocos" para ver o código Arduino aqui!</pre>
+      </div>
+    </div>
+  </div>
+
+  <!-- ABA 3: CONTROLE REMOTO -->
+  <div id="view-controle" class="view">
+    <div class="remote-container">
+      <div class="card speed-card">
+        <h3>⚡ Potência dos Motores: <span id="velLabel">75%</span></h3>
+        <input type="range" min="25" max="100" value="75" step="5" class="speed-slider"
+               oninput="document.getElementById('velLabel').innerText = this.value + '%'"
+               onchange="ajustarVelocidade(this.value)">
+      </div>
+
+      <div class="dpad">
+        <div></div>
+        <button class="dpad-btn" onpointerdown="cmdSegurar('FRENTE')" onpointerup="cmdSegurar('PARAR')" onpointerleave="cmdSegurar('PARAR')">⬆️</button>
+        <div></div>
+        <button class="dpad-btn" onpointerdown="cmdSegurar('ESQUERDA')" onpointerup="cmdSegurar('PARAR')" onpointerleave="cmdSegurar('PARAR')">⬅️</button>
+        <button class="dpad-btn dpad-stop" onclick="pararTudo()">PARAR</button>
+        <button class="dpad-btn" onpointerdown="cmdSegurar('DIREITA')" onpointerup="cmdSegurar('PARAR')" onpointerleave="cmdSegurar('PARAR')">➡️</button>
+        <div></div>
+        <button class="dpad-btn" onpointerdown="cmdSegurar('TRAS')" onpointerup="cmdSegurar('PARAR')" onpointerleave="cmdSegurar('PARAR')">⬇️</button>
+        <div></div>
+      </div>
+
+      <div class="card" style="width:100%">
+        <h3>😊 Mudar Expressão na Tela</h3>
+        <div class="faces-grid">
+          <button class="face-btn" onclick="enviarCmd('FELIZ')">😊 Feliz</button>
+          <button class="face-btn" onclick="enviarCmd('SURPRESO')">😮 Surpreso</button>
+          <button class="face-btn" onclick="enviarCmd('BRAVO')">😠 Bravo</button>
+          <button class="face-btn" onclick="enviarCmd('TRISTE')">😢 Triste</button>
+          <button class="face-btn" onclick="enviarCmd('CARINHO')">💚 Carinho</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOOLBOX DO GOOGLE BLOCKLY -->
+  <xml id="toolbox" style="display: none">
+    <category name="🚀 Movimento" colour="205">
+      <block type="robo_mover">
+        <field name="DIR">FRENTE</field>
+        <field name="TEMPO">1</field>
+      </block>
+      <block type="robo_velocidade">
+        <field name="VEL">80</field>
+      </block>
+      <block type="robo_parar"></block>
+    </category>
+    <category name="😊 Rosto & Tela" colour="25">
+      <block type="robo_rosto">
+        <field name="FACE">FELIZ</field>
+      </block>
+    </category>
+    <category name="🔁 Repetição & Tempo" colour="120">
+      <block type="robo_esperar">
+        <field name="SEG">1</field>
+      </block>
+      <block type="controls_repeat_ext">
+        <value name="TIMES">
+          <shadow type="math_number">
+            <field name="NUM">3</field>
+          </shadow>
+        </value>
+      </block>
+    </category>
+  </xml>
+
+  <script>
+    const ROBO_IP = "http://192.168.4.1";
+    let executando = false;
+
+    // Comunicação Wi-Fi com o ESP32
+    async function enviarCmd(comando, vel = null) {
+      let url = `${ROBO_IP}/cmd?c=${encodeURIComponent(comando)}`;
+      if (vel !== null) url += `&vel=${encodeURIComponent(vel)}`;
+      try {
+        const ctrl = new AbortController();
+        const t = setTimeout(() => ctrl.abort(), 1800);
+        await fetch(url, { mode: 'no-cors', signal: ctrl.signal });
+        clearTimeout(t);
+        marcarStatus(true);
+      } catch (e) {
+        marcarStatus(false);
+      }
+    }
+
+    async function ajustarVelocidade(pct) {
+      try {
+        await fetch(`${ROBO_IP}/cmd?vel=${pct}`, { mode: 'no-cors' });
+        marcarStatus(true);
+      } catch (e) {
+        marcarStatus(false);
+      }
+    }
+
+    function marcarStatus(ok) {
+      const dot = document.getElementById('statusDot');
+      const txt = document.getElementById('statusText');
+      if (ok) {
+        dot.className = 'dot ok';
+        txt.innerText = 'Conectado';
+      } else {
+        dot.className = 'dot err';
+        txt.innerText = 'Conecte no RoboKids_01';
+      }
+    }
+
+    function testarConexao() { enviarCmd('PARAR'); }
+
+    function esperar(ms) {
+      return new Promise(resolve => {
+        const inicio = Date.now();
+        const timer = setInterval(() => {
+          if (!executando || (Date.now() - inicio >= ms)) {
+            clearInterval(timer);
+            resolve();
+          }
+        }, 50);
+      });
+    }
+
+    function pararTudo() {
+      executando = false;
+      enviarCmd('PARAR');
+    }
+
+    function cmdSegurar(dir) {
+      executando = false;
+      enviarCmd(dir);
+    }
+
+    // Troca de Abas
+    let workspace = null;
+    function abrirAba(nome, btn) {
+      document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById('view-' + nome).classList.add('active');
+      btn.classList.add('active');
+      if (nome === 'blocos' && workspace) {
+        setTimeout(() => Blockly.svgResize(workspace), 60);
+      }
+      if (nome === 'codigo') {
+        atualizarTradutorArduino();
+      }
+    }
+
+    // Definição dos Blocos Personalizados no Google Blockly
+    function iniciarBlockly() {
+      if (typeof Blockly === 'undefined') {
+        document.getElementById('blocklyDiv').innerHTML =
+          '<div style="padding:20px;text-align:center;color:#991b1b;"><b>Atenção:</b> Abra esta página primeiro com Internet para carregar o Google Blockly e depois troque para o Wi-Fi <b>RoboKids_01</b> sem fechar a aba!</div>';
+        return;
+      }
+
+      Blockly.Blocks['robo_mover'] = {
+        init: function() {
+          this.appendDummyInput()
+              .appendField("🚗 Mover para")
+              .appendField(new Blockly.FieldDropdown([
+                ["Frente ⬆️", "FRENTE"],
+                ["Trás ⬇️", "TRAS"],
+                ["Esquerda ⬅️", "ESQUERDA"],
+                ["Direita ➡️", "DIREITA"]
+              ]), "DIR")
+              .appendField("por")
+              .appendField(new Blockly.FieldNumber(1, 0.2, 10, 0.2), "TEMPO")
+              .appendField("seg");
+          this.setPreviousStatement(true, null);
+          this.setNextStatement(true, null);
+          this.setColour(205);
+        }
+      };
+
+      Blockly.Blocks['robo_velocidade'] = {
+        init: function() {
+          this.appendDummyInput()
+              .appendField("⚡ Potência do motor")
+              .appendField(new Blockly.FieldDropdown([
+                ["Devagar (40%)", "40"],
+                ["Média (65%)", "65"],
+                ["Rápida (85%)", "85"],
+                ["Turbo Máximo (100%)", "100"]
+              ]), "VEL");
+          this.setPreviousStatement(true, null);
+          this.setNextStatement(true, null);
+          this.setColour(205);
+        }
+      };
+
+      Blockly.Blocks['robo_parar'] = {
+        init: function() {
+          this.appendDummyInput().appendField("🛑 Parar motores");
+          this.setPreviousStatement(true, null);
+          this.setNextStatement(true, null);
+          this.setColour(0);
+        }
+      };
+
+      Blockly.Blocks['robo_rosto'] = {
+        init: function() {
+          this.appendDummyInput()
+              .appendField("😊 Mudar rosto para")
+              .appendField(new Blockly.FieldDropdown([
+                ["Feliz 😊", "FELIZ"],
+                ["Surpreso 😮", "SURPRESO"],
+                ["Bravo 😠", "BRAVO"],
+                ["Triste 😢", "TRISTE"],
+                ["Carinho 💚", "CARINHO"]
+              ]), "FACE");
+          this.setPreviousStatement(true, null);
+          this.setNextStatement(true, null);
+          this.setColour(25);
+        }
+      };
+
+      Blockly.Blocks['robo_esperar'] = {
+        init: function() {
+          this.appendDummyInput()
+              .appendField("⏳ Esperar")
+              .appendField(new Blockly.FieldNumber(1, 0.2, 10, 0.2), "SEG")
+              .appendField("seg");
+          this.setPreviousStatement(true, null);
+          this.setNextStatement(true, null);
+          this.setColour(120);
+        }
+      };
+
+      // Geradores JavaScript para execução assíncrona
+      javascript.javascriptGenerator.forBlock['robo_mover'] = function(block) {
+        const dir = block.getFieldValue('DIR');
+        const ms = Math.round(Number(block.getFieldValue('TEMPO')) * 1000);
+        return `if(!executando) return;
+await enviarCmd('${dir}');
+await esperar(${ms});
+await enviarCmd('PARAR');
+`;
+      };
+      javascript.javascriptGenerator.forBlock['robo_velocidade'] = function(block) {
+        const vel = block.getFieldValue('VEL');
+        return `if(!executando) return;
+await ajustarVelocidade(${vel});
+`;
+      };
+      javascript.javascriptGenerator.forBlock['robo_parar'] = function() {
+        return `await enviarCmd('PARAR');
+`;
+      };
+      javascript.javascriptGenerator.forBlock['robo_rosto'] = function(block) {
+        const face = block.getFieldValue('FACE');
+        return `if(!executando) return;
+await enviarCmd('${face}');
+await esperar(250);
+`;
+      };
+      javascript.javascriptGenerator.forBlock['robo_esperar'] = function(block) {
+        const ms = Math.round(Number(block.getFieldValue('SEG')) * 1000);
+        return `if(!executando) return;
+await esperar(${ms});
+`;
+      };
+
+      workspace = Blockly.inject('blocklyDiv', {
+        toolbox: document.getElementById('toolbox'),
+        scrollbars: true,
+        trashcan: true,
+        zoom: { controls: true, wheel: false, startScale: 0.95 }
+      });
+
+      workspace.addChangeListener(atualizarTradutorArduino);
+      carregarExemplo('danca');
+    }
+
+    async function executarBlocos() {
+      if (!workspace) return;
+      executando = true;
+      const code = javascript.javascriptGenerator.workspaceToCode(workspace);
+      try {
+        const fn = new Function('enviarCmd', 'ajustarVelocidade', 'esperar', `return (async () => { ${code} })();`);
+        await fn(enviarCmd, ajustarVelocidade, esperar);
+      } finally {
+        await enviarCmd('PARAR');
+        executando = false;
+      }
+    }
+
+    function carregarExemplo(tipo) {
+      if (!workspace) return;
+      let xmlText = '';
+      if (tipo === 'danca') {
+        xmlText = `<xml>
+          <block type="robo_rosto" x="20" y="20"><field name="FACE">FELIZ</field>
+            <next><block type="robo_velocidade"><field name="VEL">85</field>
+              <next><block type="controls_repeat_ext">
+                <value name="TIMES"><shadow type="math_number"><field name="NUM">2</field></shadow></value>
+                <statement name="DO">
+                  <block type="robo_mover"><field name="DIR">ESQUERDA</field><field name="TEMPO">0.4</field>
+                    <next><block type="robo_mover"><field name="DIR">DIREITA</field><field name="TEMPO">0.4</field></next>
+                  </block>
+                </statement>
+                <next><block type="robo_rosto"><field name="FACE">CARINHO</field></block></next>
+              </block></next>
+            </block></next>
+          </block>
+        </xml>`;
+      } else {
+        xmlText = `<xml>
+          <block type="robo_rosto" x="20" y="20"><field name="FACE">SURPRESO</field>
+            <next><block type="robo_velocidade"><field name="VEL">100</field>
+              <next><block type="robo_mover"><field name="DIR">FRENTE</field><field name="TEMPO">1.2</field>
+                <next><block type="robo_rosto"><field name="FACE">BRAVO</field>
+                  <next><block type="robo_mover"><field name="DIR">ESQUERDA</field><field name="TEMPO">0.6</field>
+                    <next><block type="robo_rosto"><field name="FACE">FELIZ</field></block></next>
+                  </block></next>
+                </block></next>
+              </block></next>
+            </block></next>
+          </block>
+        </xml>`;
+      }
+      workspace.clear();
+      const dom = Blockly.utils.xml.textToDom(xmlText);
+      Blockly.Xml.domToWorkspace(dom, workspace);
+    }
+
+    // Tradutor amigável para visualização estilo C++ / Arduino
+    function atualizarTradutorArduino() {
+      if (!workspace) return;
+      const topBlocks = workspace.getTopBlocks(true);
+      let linhas = ["void missaoPequenoInventor() {"];
+      function lerBloco(b, indent) {
+        while (b) {
+          if (b.type === 'robo_mover') {
+            linhas.push(`${indent}mover("${b.getFieldValue('DIR')}", ${Math.round(b.getFieldValue('TEMPO')*1000)});`);
+          } else if (b.type === 'robo_velocidade') {
+            linhas.push(`${indent}velocidade(${b.getFieldValue('VEL')});`);
+          } else if (b.type === 'robo_rosto') {
+            linhas.push(`${indent}rosto("${b.getFieldValue('FACE')}");`);
+          } else if (b.type === 'robo_parar') {
+            linhas.push(`${indent}pararMotores();`);
+          } else if (b.type === 'robo_esperar') {
+            linhas.push(`${indent}delay(${Math.round(b.getFieldValue('SEG')*1000)});`);
+          } else if (b.type === 'controls_repeat_ext') {
+            const vezes = b.getInputTargetBlock('TIMES') ? b.getInputTargetBlock('TIMES').getFieldValue('NUM') : 2;
+            linhas.push(`${indent}for (int i = 0; i < ${vezes}; i++) {`);
+            lerBloco(b.getInputTargetBlock('DO'), indent + "  ");
+            linhas.push(`${indent}}`);
+          }
+          b = b.getNextBlock();
+        }
+      }
+      topBlocks.forEach(tb => lerBloco(tb, "  "));
+      linhas.push("}");
+      document.getElementById('arduinoPreview').innerText = linhas.join("
+");
+    }
+
+    // ABA CÓDIGO REAL: Interpretador Educacional Amigável
+    function inserirMissao(num) {
+      const box = document.getElementById('codeInput');
+      const exp = document.getElementById('explainBox');
+      if (num === 1) {
+        box.value = 'rosto("SURPRESO");
+esperar(1000);
+rosto("BRAVO");
+esperar(1000);
+rosto("FELIZ");';
+        exp.innerHTML = '💡 <b>Missão 1:</b> O comando <code>rosto("...")</code> desenha pixels na tela TFT! Entre cada rosto usamos <code>esperar(1000)</code> para aguardar 1 segundo.';
+      } else if (num === 2) {
+        box.value = 'rosto("BRAVO");
+velocidade(40);
+mover("FRENTE", 1000);
+velocidade(100);
+mover("TRAS", 1000);
+rosto("FELIZ");';
+        exp.innerHTML = '💡 <b>Missão 2:</b> Veja o PWM na prática! Primeiro o motor anda devagar com <code>velocidade(40)</code> e depois volta rápido com <code>velocidade(100)</code>!';
+      } else {
+        box.value = 'rosto("CARINHO");
+velocidade(80);
+mover("ESQUERDA", 350);
+mover("DIREITA", 350);
+rosto("FELIZ");';
+        exp.innerHTML = '💡 <b>Missão 3:</b> Faz o robô sorrir com olhos verdes de carinho e dar uma reboladinha rápida de 350 milissegundos para cada lado!';
+      }
+    }
+
+    async function executarCodigoDigitado() {
+      const texto = document.getElementById('codeInput').value;
+      const linhas = texto.split('
+');
+      const exp = document.getElementById('explainBox');
+      executando = true;
+
+      for (let i = 0; i < linhas.length; i++) {
+        if (!executando) break;
+        let l = linhas[i].trim();
+        if (!l || l.startsWith('//')) continue;
+        // Remove ponto e vírgula opcional para não frustrar a criança se esquecer
+        l = l.replace(/;$/, '').trim();
+
+        let mRosto = l.match(/^rosto\s*\(\s*["']?([a-zA-Z]+)["']?\s*\)$/i);
+        let mVel   = l.match(/^velocidade\s*\(\s*(\d+)\s*\)$/i);
+        let mMover = l.match(/^mover\s*\(\s*["']?([a-zA-Z]+)["']?\s*,\s*(\d+)\s*\)$/i);
+        let mEsp   = l.match(/^(?:esperar|delay)\s*\(\s*(\d+)\s*\)$/i);
+        let mParar = l.match(/^parar(?:Motores)?\s*\(\s*\)$/i);
+
+        if (mRosto) {
+          const face = mRosto[1].toUpperCase();
+          exp.innerHTML = `✅ Executando linha ${i+1}: Mudando tela para <b>${face}</b>!`;
+          await enviarCmd(face);
+          await esperar(300);
+        } else if (mVel) {
+          const v = Math.min(100, Math.max(20, parseInt(mVel[1])));
+          exp.innerHTML = `⚡ Executando linha ${i+1}: Ajustando potência PWM dos motores para <b>${v}%</b>!`;
+          await ajustarVelocidade(v);
+          await esperar(150);
+        } else if (mMover) {
+          const dir = mMover[1].toUpperCase();
+          const tempo = Math.min(10000, Math.max(100, parseInt(mMover[2])));
+          exp.innerHTML = `🚗 Executando linha ${i+1}: Movendo para <b>${dir}</b> durante <b>${tempo} ms</b>!`;
+          await enviarCmd(dir);
+          await esperar(tempo);
+          await enviarCmd('PARAR');
+        } else if (mEsp) {
+          const t = Math.min(10000, parseInt(mEsp[1]));
+          exp.innerHTML = `⏳ Executando linha ${i+1}: Aguardando <b>${t} ms</b>...`;
+          await esperar(t);
+        } else if (mParar) {
+          await enviarCmd('PARAR');
+        } else {
+          exp.innerHTML = `⚠️ Ops! Na linha ${i+1} (<code>${l}</code>), confira como escreveu. Exemplo: <code>rosto("FELIZ")</code> ou <code>mover("FRENTE", 1000)</code>`;
+          executando = false;
+          return;
+        }
+      }
+      if (executando) {
+        exp.innerHTML = `🎉 <b>Parabéns, Inventor!</b> Seu código real foi executado até o fim com sucesso!`;
+      }
+      await enviarCmd('PARAR');
+      executando = false;
+    }
+
+    window.addEventListener('load', iniciarBlockly);
+  </script>
+</body>
+</html>
